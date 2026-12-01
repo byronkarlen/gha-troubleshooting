@@ -1,0 +1,12 @@
+name: Caller
+
+on:
+  workflow_dispatch:
+
+jobs:
+  call:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/reusable.yml
+    secrets:
+      passed_token: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,45 @@
+name: Reusable
+
+on:
+  workflow_call:
+    secrets:
+      passed_token:
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Compare tokens
+        env:
+          BUILTIN_TOKEN: ${{ github.token }}
+          PASSED_TOKEN: ${{ secrets.passed_token }}
+        run: |
+          if [[ "$BUILTIN_TOKEN" == "$PASSED_TOKEN" ]]; then
+            echo "Tokens are identical"
+          else
+            echo "Tokens are different"
+          fi
+
+      - name: Test built-in token
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST \
+            repos/${{ github.repository }}/git/refs \
+            -f ref="refs/heads/test-builtin-${{ github.run_id }}" \
+            -f sha="${{ github.sha }}"
+
+      - name: Test explicitly passed token
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.passed_token }}
+        run: |
+          gh api --method POST \
+            repos/${{ github.repository }}/git/refs \
+            -f ref="refs/heads/test-passed-${{ github.run_id }}" \
+            -f sha="${{ github.sha }}"
